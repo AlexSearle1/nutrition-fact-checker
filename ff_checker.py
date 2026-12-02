@@ -109,7 +109,7 @@ def make_tools(cur):
             return msg
         try:
             cur.execute(query)
-            results = cur.fetchall()
+            results = cur.fetchmany(200)
         except Exception as e:
             cur.connection.rollback()   # clear the aborted transaction so later tool calls still work
             err = f"[SQL Error] {e}".strip()
@@ -148,7 +148,7 @@ def make_tools(cur):
         # If it executes, every referenced table/column exists and the query is valid.
         try:
             cur.execute(query)
-            cur.fetchall()
+            cur.fetchmany(200)
             result = "VERIFIED: query is read-only and executed successfully against the database."
         except Exception as e:
             cur.connection.rollback()   # clear the aborted transaction for later tool calls
@@ -198,9 +198,10 @@ def call_gemini(cur, userPrompt, api_keys):
         "2. Formulate a single, precise SQL query directly matching the request.\n"
         "3. Execute the query using the execute_sql tool.\n"
         "4. Use the verify_result tool, passing it the SQL query and the result column names, to confirm the query is read-only and executes successfully.\n"
-        "5. Format and present the final results of only a maximum of 100 rows clearly with column headers to the user. Use Logic to order the query by max or min by default, unless specified in the users query. \n"
-        "6. Do NOT execute other exploratory queires besides the schema, and the user query\n"
-        "7. You MAY use aggregates (COUNT, SUM, AVG) and descriptive column aliases (e.g. 'conflict_count') when the request calls for them. verify_result confirms the query runs against the real schema, so aliased and computed columns are fine - keep the counts/values the user asked for in your output.\n"
+        "Rules You Must Follow and double check before using any tool:\n"
+        "1. Format and present the final results of only a maximum of 100 rows clearly with column headers to the user. Use Logic to order the query by max or min by default, unless specified in the users query. \n"
+        "2. Do NOT execute other exploratory queires besides the schema, and the user query\n"
+        "3. You MAY use aggregates (COUNT, SUM, AVG) and descriptive column aliases (e.g. 'conflict_count') when the request calls for them. verify_result confirms the query runs against the real schema, so aliased and computed columns are fine - keep the counts/values the user asked for in your output.\n"
     )
     tools = [get_database_schema, execute_sql, verify_result]
 
@@ -315,8 +316,13 @@ Commands:
   1-5               Run one of the numbered sample questions below
   samples           Show the sample questions again
   help              Show this help text
-  exit  /  quit     Leave the program""")
-    print_samples()
+  exit  /  quit     Leave the program
+
+Debug Mode:
+    run the main program with '-d' flag to activate debug mode to see gemini tool usage
+    ex: python3 ff_checker.py -d
+    """)
+print_samples()
 
 
 PROMPT = "\nAsk a question (number, 'samples', 'help', or 'exit')\n> "
